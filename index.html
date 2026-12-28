@@ -1,0 +1,510 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Opening Repertoire Builder</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: #f5f5f7; color: #222; margin: 0; padding: 24px; }
+.container { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 2px 14px rgba(0,0,0,0.06); }
+header h1 { margin: 0 0 8px 0; font-size: 24px; font-weight: 700; }
+header p { margin: 0; color: #6b7280; font-size: 14px; }
+.form-card { background: #f9fafb; border: 1px solid #e5e5e5; border-radius: 8px; padding: 20px; margin-top: 16px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 13px; font-weight: 600; color: #374151; }
+.form-group input { padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+.form-group input:focus { outline: none; border-color: #2563eb; }
+.toggle { display: flex; gap: 8px; }
+.toggle-btn { flex: 1; padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-size: 14px; font-weight: 600; color: #374151; }
+.toggle-btn.active { border-color: #2563eb; background: #eff6ff; color: #2563eb; }
+.toggle-btn:hover { border-color: #2563eb; }
+.help { font-size: 12px; color: #6b7280; margin-top: 2px; line-height: 1.4; }
+.help b { color: #111827; }
+.help code { background: #f3f4f6; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+.btn-group { margin-top: 20px; display: flex; gap: 12px; align-items: center; }
+button.gen-btn { background: #2563eb; color: #fff; border: none; padding: 12px 24px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+button.gen-btn:hover { background: #1d4ed8; }
+button.gen-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+button.print-btn { background: #111827; color: #fff; border: none; padding: 12px 24px; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+button.print-btn:hover { background: #000; }
+button.print-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.loading { color: #2563eb; font-style: italic; }
+.error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px; margin-top: 16px; display: none; }
+.progress-card { background: #f9fafb; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; margin-top: 16px; display: none; }
+.progress-bar { width: 100%; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { width: 0%; height: 100%; background: #2563eb; transition: width 0.3s; }
+.progress-text { font-size: 13px; color: #6b7280; }
+.result-card { margin-top: 24px; border: 1px solid #e5e5e5; border-radius: 8px; overflow: hidden; }
+.result-header { background: #f9fafb; padding: 16px; border-bottom: 1px solid #e5e5e5; }
+.result-header h2 { margin: 0 0 8px 0; font-size: 18px; }
+.result-header p { margin: 0; color: #6b7280; font-size: 13px; }
+.result-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin-top: 8px; }
+.meta-item { display: flex; flex-direction: column; gap: 4px; }
+.meta-item strong { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; font-weight: 700; }
+.meta-item span { font-size: 15px; font-weight: 600; color: #111827; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { background: #f3f4f6; text-align: center; padding: 7px 5px; font-weight: 700; color: #374151; border-bottom: 2px solid #dcdce5; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+th.move-col { text-align: center; width: 68px; }
+td { padding: 5px 5px; border-bottom: 1px solid #eee; vertical-align: top; }
+tr:hover { background: #fafbfc; }
+.rank { width: 40px; text-align: center; font-weight: 800; color: #6b7280; font-size: 12px; }
+.move-cell { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px; line-height: 1.3; text-align: center; padding: 3px 3px; }
+.move-cell .dup { color: #cbd5e1; font-style: italic; }
+.move-cell .black { color: #1f2937; }
+.move-cell .white { color: #111827; font-weight: 600; }
+.count { width: 52px; text-align: center; font-weight: 800; color: #111827; font-size: 12px; }
+.res { width: 38px; text-align: center; font-size: 11px; font-weight: 700; }
+.res-w { color: #166534; }
+.res-l { color: #b91c1c; }
+.res-d { color: #6b7280; }
+.fen { width: 200px; font-size: 9px; }
+.fen code { background: #f3f4f6; padding: 2px 5px; border-radius: 3px; display: block; white-space: pre-wrap; word-break: break-all; color: #111827; }
+.analyze { width: 68px; text-align: center; }
+.analyze a { color: #2563eb; text-decoration: none; font-size: 11px; font-weight: 600; }
+.analyze a:hover { text-decoration: underline; }
+.empty { padding: 20px; text-align: center; color: #6b7280; }
+@media print {
+  body { background: #fff !important; padding: 0 !important; }
+  .container { box-shadow: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important; width: 100% !important; }
+  .no-print, .analyze, .form-card, .btn-group, .progress-card, .print-btn { display: none !important; }
+  header { border-bottom: none !important; margin-bottom: 12px !important; padding-bottom: 8px !important; }
+  table { font-size: 10px; }
+  td, th { border-bottom: 1px solid #000 !important; padding: 4px 5px !important; background: #fff !important; }
+  tr { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Chess Opening Repertoire Builder</h1>
+    <p>Build an opening repertoire from any Chess.com player&rsquo;s public games &mdash; no Node.js required.</p>
+  </header>
+
+  <div class="form-card">
+    <form id="configForm">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Chess.com Username <b>*</b></label>
+          <input type="text" id="username" placeholder="e.g. Hikaru" required autocomplete="off">
+          <div class="help">The Chess.com username whose public games will be analyzed.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Side <b>*</b></label>
+          <div class="toggle">
+            <button type="button" class="toggle-btn active" data-side="white">White</button>
+            <button type="button" class="toggle-btn" data-side="black">Black</button>
+          </div>
+          <input type="hidden" id="side" value="white">
+          <div class="help">Which side the player was on in the games to analyze.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Opening Filter</label>
+          <input type="text" id="filterOpening" placeholder="e.g. b3..Bb2" autocomplete="off">
+          <div class="help">
+            <b>Plies separated by periods.</b> Use <b>..</b> (two dots) for &ldquo;any move.&rdquo;<br>
+            Examples:<br>
+            &bull; <code>b3..Bb2</code> &rarr; 1.b3, any reply, 2.Bb2 (Nimzo-Larsen Attack)<br>
+            &bull; <code>d4.d5</code> &rarr; 1.d4 d5<br>
+            &bull; <code>e4.c6</code> &rarr; 1.e4 c6 (Caro-Kann)<br>
+            &bull; Leave empty to include all games for the selected side.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Depth (games to fetch)</label>
+          <input type="number" id="depth" placeholder="1000" min="1">
+          <div class="help">Number of most recent games to scan. Higher = slower but more data.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Theory Depth (plies / half-moves)</label>
+          <input type="number" id="theory" placeholder="10" min="1">
+          <div class="help">How many plies (half-moves) per line. <b>10 plies</b> &asymp; 5 full moves per side.</div>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" id="generateBtn" class="gen-btn">Generate Repertoire</button>
+        <button type="button" id="printBtn" class="print-btn" style="display:none;">Export to PDF / Print</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="error" class="error"></div>
+
+  <div id="progress" class="progress-card">
+    <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+      <span class="progress-text" id="progressText">Fetching games...</span>
+      <span class="progress-text" id="progressCount">0 / 0</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <div id="result" class="result-card" style="display:none;">
+    <div class="result-header">
+      <h2>Opening Theory Table</h2>
+      <p>Results from <span id="resPlayer"></span>&rsquo;s perspective (playing <span id="resSide"></span>).</p>
+      <div class="result-meta">
+        <div class="meta-item"><strong>Player</strong><span id="resUsername"></span></div>
+        <div class="meta-item"><strong>Side</strong><span id="resSide2"></span></div>
+        <div class="meta-item"><strong>Opening filter</strong><span id="resFilter"></span></div>
+        <div class="meta-item"><strong>Theory depth</strong><span id="resTheory"></span></div>
+        <div class="meta-item"><strong>Games scanned</strong><span id="resScanned"></span></div>
+        <div class="meta-item"><strong>Games matched</strong><span id="resMatched"></span></div>
+        <div class="meta-item"><strong>Unique lines</strong><span id="resLines"></span></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="resultTable"></table>
+    </div>
+    <p style="margin-top:12px; padding-left:5px; font-size:13px; color:#6b7280;">
+      <b>Each row is one complete line, ordered by frequency at each move (cascade).</b><br>
+      Cells showing <span style="color:#cbd5e1;">&hellip;</span> match the previous line at that position up to the first difference; all remaining moves are shown after that.
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import * as ChessModule from "https://unpkg.com/chess.js@1.4.0/dist/esm/chess.js";
+  window.Chess = ChessModule.default || ChessModule.Chess || ChessModule;
+</script>
+<script>
+
+function escapeHtml(text) {
+  if (text == null) return '';
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function parseFilterOpening(filter) {
+  if (!filter) return [];
+  return filter.split('.').map(seg => seg === '' ? null : seg);
+}
+
+function matchesOpening(sanMoves, filterSegments) {
+  if (filterSegments.length === 0) return true;
+  if (sanMoves.length < filterSegments.length) return false;
+  for (let i = 0; i < filterSegments.length; i++) {
+    const seg = filterSegments[i];
+    if (seg === null) continue;
+    if (sanMoves[i] !== seg) return false;
+  }
+  return true;
+}
+
+function extractSanMoves(pgn) {
+  const chess = new Chess();
+  try {
+    chess.loadPgn(pgn);
+    return chess.history({ verbose: false }) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function normalizeResult(raw) {
+  const r = String(raw == null ? '' : raw).toLowerCase();
+  if (r === 'win') return 'win';
+  if (r === 'loss') return 'loss';
+  if (r === 'draw') return 'draw';
+  if (['resigned','checkmated','timeout','abandoned','disconnected'].includes(r)) return 'loss';
+  return 'draw';
+}
+
+function buildTree(matchedGames, side, maxPly) {
+  const root = { san: null, ply: 0, count: 0, wins: 0, losses: 0, draws: 0, fen: null, children: [] };
+  for (const { game, sanMoves } of matchedGames) {
+    const chess = new Chess();
+    const positions = [chess.fen()];
+    for (const san of sanMoves) {
+      if (!chess.move(san)) break;
+      positions.push(chess.fen());
+    }
+    let node = root;
+    for (let ply = 1; ply <= maxPly && ply <= sanMoves.length; ply++) {
+      const san = sanMoves[ply - 1];
+      const fen = positions[ply];
+      let child = node.children.find(c => c.san === san);
+      if (!child) {
+        child = { san, ply, count: 0, wins: 0, losses: 0, draws: 0, fen, children: [] };
+        node.children.push(child);
+      }
+      node = child;
+      node.count++;
+      const sideObj = side === 'white' ? game.white : game.black;
+      const raw = (sideObj && sideObj.result != null) ? sideObj.result : (game.result || '');
+      const nr = normalizeResult(raw);
+      if (nr === 'win') node.wins++;
+      else if (nr === 'loss') node.losses++;
+      else node.draws++;
+    }
+    root.count++;
+    const rootSideObj = side === 'white' ? game.white : game.black;
+    const rootRaw = (rootSideObj && rootSideObj.result != null) ? rootSideObj.result : (game.result || '');
+    const rootNr = normalizeResult(rootRaw);
+    if (rootNr === 'win') root.wins++;
+    else if (rootNr === 'loss') root.losses++;
+    else root.draws++;
+  }
+  function sortTree(node) {
+    node.children.sort((a, b) => b.count - a.count);
+    node.children.forEach(sortTree);
+  }
+  sortTree(root);
+  return root;
+}
+
+function extractLines(node, maxPly, currentPlies, lines) {
+  if (node.ply >= maxPly || node.children.length === 0) {
+    if (currentPlies.length > 0) {
+      lines.push({ plies: [...currentPlies], count: node.count, wins: node.wins, losses: node.losses, draws: node.draws, fen: node.fen });
+    }
+    return;
+  }
+  for (const child of node.children) {
+    currentPlies.push(child.san);
+    extractLines(child, maxPly, currentPlies, lines);
+    currentPlies.pop();
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+let lastRequestTime = 0;
+async function throttleRequest(url) {
+  const now = Date.now();
+  const wait = lastRequestTime + 1000 - now;
+  if (wait > 0) await sleep(wait);
+  lastRequestTime = Date.now();
+  let lastErr;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'chess-repertoire-browser/1.0', Accept: 'application/json' } });
+      if (res.status === 429) {
+        const ra = res.headers.get('Retry-After');
+        const waitMs = ra ? parseInt(ra, 10) * 1000 : 1000 * (attempt + 2);
+        lastErr = new Error('Rate limited; retrying in ' + waitMs + 'ms');
+        await sleep(waitMs);
+        continue;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText + ' for ' + url);
+      return await res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 7) await sleep(1000 * (attempt + 1));
+    }
+  }
+  throw lastErr;
+}
+
+async function getArchives(username) {
+  const data = await throttleRequest('https://api.chess.com/pub/player/' + encodeURIComponent(username) + '/games/archives');
+  if (!data || !Array.isArray(data.archives) || data.archives.length === 0) {
+    throw new Error('No archives found for username "' + username + '".');
+  }
+  return data.archives.slice().sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+}
+
+async function buildRepertoireFromConfig(config, onProgress) {
+  const { username, side, filterOpening, depth, theory } = config;
+  if (!username) throw new Error('Username is required');
+  if (!side || !['white','black'].includes(side)) throw new Error('Side must be white or black');
+  if (!depth || depth < 1) throw new Error('Depth must be >= 1');
+  const filterSegments = parseFilterOpening(filterOpening);
+  const maxPly = theory || 10;
+  const archives = await getArchives(username);
+  const allGames = [];
+  for (const url of archives) {
+    const data = await throttleRequest(url);
+    const games = data.games || [];
+    allGames.push(...games);
+    if (onProgress) onProgress(allGames.length, depth);
+    if (allGames.length >= depth) break;
+  }
+  allGames.sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
+  const scannedGames = allGames.slice(0, depth);
+  const userLower = String(username).toLowerCase();
+  const sideGames = scannedGames.filter(g => {
+    const p = side === 'white' ? g.white : g.black;
+    return p && p.username && String(p.username).toLowerCase() === userLower;
+  });
+  const matched = [];
+  for (const g of sideGames) {
+    const sanMoves = extractSanMoves(g.pgn || '');
+    if (matchesOpening(sanMoves, filterSegments)) {
+      matched.push({ game: g, sanMoves });
+    }
+  }
+  const root = buildTree(matched, side, maxPly);
+  const lines = [];
+  for (const child of root.children) {
+    extractLines(child, maxPly, [child.san], lines);
+  }
+  return { username, side, filterOpening, theory: maxPly, scanned: scannedGames.length, matched: matched.length, lines };
+}
+
+function generateTableHtml(result) {
+  const { username, side, filterOpening, theory, scanned, matched, lines } = result;
+  const total = matched || 1;
+  const fullMoves = Math.ceil(theory / 2);
+  const headerMoves = [];
+  for (let m = 1; m <= fullMoves; m++) headerMoves.push('<th class="move-col">' + m + '</th>');
+  const rowsHtml = lines.length === 0
+    ? '<tr><td colspan="' + (3 + fullMoves + 2) + '" class="empty">No matching lines found.</td></tr>'
+    : lines.map((line, i) => {
+      const plyCells = [];
+      const prevPlies = i > 0 ? lines[i - 1].plies : null;
+      let diverged = false;
+      for (let m = 0; m < fullMoves; m++) {
+        const white = line.plies[m * 2];
+        const black = line.plies[m * 2 + 1];
+        const prevWhite = prevPlies ? prevPlies[m * 2] : null;
+        const prevBlack = prevPlies ? prevPlies[m * 2 + 1] : null;
+        const matchesPrev = !diverged &&
+          prevWhite !== null && prevWhite === white &&
+          (black === undefined || prevBlack !== null && prevBlack === black);
+        if (matchesPrev) {
+          plyCells.push('<td class="move-cell"><div class="dup">&#8230;</div><div class="dup">&#8230;</div></td>');
+        } else {
+          diverged = true;
+          const wHtml = white ? '<div class="white">' + escapeHtml(white) + '</div>' : '<div class="dup">&#8230;</div>';
+          const bHtml = black ? '<div class="black">' + escapeHtml(black) + '</div>' : '<div class="dup">&#8230;</div>';
+          plyCells.push('<td class="move-cell">' + wHtml + bHtml + '</td>');
+        }
+      }
+      const fen = line.fen || '\u2014';
+      const fenEsc = escapeHtml(fen);
+      const lichess = (line.fen && line.fen !== '\u2014')
+        ? 'https://lichess.org/analysis/' + fen : '#';
+      return '<tr>' +
+        '<td class="rank">' + (i + 1) + '</td>' +
+        plyCells.join('') +
+        '<td class="count">' + line.count + '</td>' +
+        '<td class="res res-w">' + line.wins + '</td>' +
+        '<td class="res res-l">' + line.losses + '</td>' +
+        '<td class="res res-d">' + line.draws + '</td>' +
+        '<td class="fen"><code>' + fenEsc + '</code></td>' +
+        '<td class="analyze"><a href="' + escapeHtml(lichess) + '" target="_blank" rel="noopener">Lichess</a></td>' +
+        '</tr>';
+    }).join('');
+  return '<thead><tr><th class="rank">#</th>' +
+    headerMoves.join('') +
+    '<th class="count">Games</th>' +
+    '<th class="res">W</th><th class="res">L</th><th class="res">D</th>' +
+    '<th class="fen">Position (FEN)</th><th class="analyze">Lichess</th>' +
+    '</tr></thead><tbody>' + rowsHtml + '</tbody>';
+}
+
+document.getElementById('configForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('error');
+  const resultEl = document.getElementById('result');
+  const printBtn = document.getElementById('printBtn');
+  const progressEl = document.getElementById('progress');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const progressCount = document.getElementById('progressCount');
+  const generateBtn = document.getElementById('generateBtn');
+
+  errorEl.style.display = 'none';
+  errorEl.textContent = '';
+  resultEl.style.display = 'none';
+  printBtn.style.display = 'none';
+  progressEl.style.display = 'none';
+
+  const depthVal = document.getElementById('depth').value.trim();
+  const theoryVal = document.getElementById('theory').value.trim();
+  const config = {
+    username: document.getElementById('username').value.trim(),
+    side: document.getElementById('side').value,
+    filterOpening: document.getElementById('filterOpening').value.trim(),
+    depth: depthVal ? parseInt(depthVal, 10) : 1000,
+    theory: theoryVal ? parseInt(theoryVal, 10) : 10
+  };
+
+  generateBtn.disabled = true;
+  generateBtn.textContent = 'Fetching games...';
+
+  try {
+    const result = await buildRepertoireFromConfig(config, (fetched, target) => {
+      progressEl.style.display = 'block';
+      const pct = Math.min(100, Math.round((fetched / target) * 100));
+      progressFill.style.width = pct + '%';
+      progressText.textContent = 'Fetching games from Chess.com...';
+      progressCount.textContent = fetched + ' / ' + target;
+    });
+
+    document.getElementById('resUsername').textContent = result.username;
+    document.getElementById('resPlayer').textContent = result.username;
+    document.getElementById('resSide').textContent = result.side;
+    document.getElementById('resSide2').textContent = result.side;
+    document.getElementById('resFilter').textContent = result.filterOpening || '(none)';
+    document.getElementById('resTheory').textContent = result.theory + ' plies';
+    document.getElementById('resScanned').textContent = result.scanned;
+    document.getElementById('resMatched').textContent = result.matched;
+    document.getElementById('resLines').textContent = result.lines.length;
+
+    document.getElementById('resultTable').innerHTML = generateTableHtml(result);
+
+    resultEl.style.display = 'block';
+    printBtn.style.display = 'inline-block';
+    progressEl.style.display = 'none';
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Generate Repertoire';
+  } catch (err) {
+    errorEl.textContent = 'Error: ' + escapeHtml(err.message);
+    errorEl.style.display = 'block';
+    progressEl.style.display = 'none';
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Generate Repertoire';
+  }
+});
+
+const toggleBtns = document.querySelectorAll('.toggle-btn');
+const sideInput = document.getElementById('side');
+toggleBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    toggleBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    sideInput.value = btn.getAttribute('data-side');
+  });
+});
+
+document.getElementById('printBtn').addEventListener('click', () => {
+  // Hide everything except the result card
+  const container = document.querySelector('.container');
+  const formCard = document.querySelector('.form-card');
+  const btnGroup = document.querySelector('.btn-group');
+  const progressCard = document.querySelector('.progress-card');
+  const errorDiv = document.getElementById('error');
+
+  formCard.style.display = 'none';
+  btnGroup.style.display = 'none';
+  progressCard.style.display = 'none';
+  errorDiv.style.display = 'none';
+
+  window.print();
+
+  setTimeout(() => {
+    formCard.style.display = '';
+    btnGroup.style.display = '';
+    progressCard.style.display = '';
+    errorDiv.style.display = '';
+  }, 1000);
+});
+</script>
+</body>
+</html>
+
+

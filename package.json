@@ -1,0 +1,16 @@
+{
+  "name": "chess-repertoire",
+  "version": "1.0.0",
+  "description": "Build a chess opening repertoire from a Chess.com player's public games",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "build": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}
