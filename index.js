@@ -12,6 +12,7 @@ function parseArgs(argv) {
     else if (a === '--output') { args.output = argv[++i]; args.outputExplicit = true; }
     else if (a === '--depth') args.depth = parseInt(argv[++i], 10);
     else if (a === '--theory') args.theory = parseInt(argv[++i], 10);
+    else if (a === '--minGames') args.minGames = parseInt(argv[++i], 10);
     else if (a === '--help' || a === '-h') {
       printHelp();
       process.exit(0);
@@ -46,6 +47,7 @@ Usage: node index.js --config <file> [--output <file>] [--depth N] [--theory N]
   --output   Output HTML file (default: auto-generated from config)
   --depth    Max number of games to fetch (overrides config)
   --theory   Theory depth in plies (overrides config)
+  --minGames Minimum games per line to include in the table (overrides config)
 `);
 }
 
@@ -61,6 +63,7 @@ async function main() {
   const config = JSON.parse(fs.readFileSync(args.config, 'utf8'));
   if (args.depth) config.depth = args.depth;
   if (args.theory) config.theory = args.theory;
+  if (args.minGames) config.minGames = args.minGames;
 
   if (!args.outputExplicit) {
     args.output = defaultOutputName(config);

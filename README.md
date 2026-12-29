@@ -21,6 +21,7 @@ Create a `config.json` (see `config.example.json`):
 | `filterOpening` | no | Opening move filter, plies separated by `.`. `..` = any single move. E.g. `b3..Bb2`, `d4.d5`, `e4.c6` |
 | `depth` | no | Max number of recent games to fetch |
 | `theory` | no | Theory depth in **plies** (half-moves, defaults to `10`). `theory: 10` shows up to 10 plies total. |
+| `minGames` | no | Minimum games per line to include in the table. Lines with fewer games are dropped. Leave unset for no minimum. |
 
 `filterOpening` examples:
 - `b3..Bb2` â†’ 1.b3, any black reply, 2.Bb2 (Nimzo-Larsen Attack)

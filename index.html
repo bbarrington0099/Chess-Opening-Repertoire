@@ -32,6 +32,19 @@ button.print-btn:hover { background: #000; }
 button.print-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .loading { color: #2563eb; font-style: italic; }
 .error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 12px; margin-top: 16px; display: none; }
+
+/* Filter notation legend modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 24px; }
+.modal-overlay:target, .modal-overlay[open] { display: flex; }
+.modal { background: #fff; border-radius: 8px; padding: 24px; max-width: 640px; max-height: 82vh; overflow-y: auto; box-shadow: 0 4px 24px rgba(0,0,0,0.25); position: relative; }
+.modal h3 { margin: 0 0 12px 0; font-size: 18px; }
+.modal p { margin: 0 0 10px 0; font-size: 14px; line-height: 1.5; }
+.modal ul { margin: 6px 0 10px 0; padding-left: 20px; }
+.modal li { margin: 4px 0; font-size: 14px; }
+.modal .help { margin: 8px 0 0 0; }
+.modal-close { position: absolute; top: 10px; right: 14px; background: none; border: none; font-size: 26px; line-height: 1; cursor: pointer; color: #6b7280; padding: 0 4px; }
+.modal-close:hover { color: #111827; }
+.modal-overlay.no-print, .modal.no-print { display: none !important; }
 .progress-card { background: #f9fafb; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; margin-top: 16px; display: none; }
 .progress-bar { width: 100%; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
 .progress-fill { width: 0%; height: 100%; background: #2563eb; transition: width 0.3s; }
@@ -55,6 +68,8 @@ tr:hover { background: #fafbfc; }
 .move-cell .dup { color: #cbd5e1; font-style: italic; }
 .move-cell .black { color: #1f2937; }
 .move-cell .white { color: #111827; font-weight: 600; }
+/* Box around a move that is the first difference vs the line above and belongs to the selected side */
+.move-cell .boxed { border: 2px solid #2563eb; border-radius: 3px; padding: 1px; display: inline-block; }
 .count { width: 52px; text-align: center; font-weight: 800; color: #111827; font-size: 12px; }
 .res { width: 38px; text-align: center; font-size: 11px; font-weight: 700; }
 .res-w { color: #166534; }
@@ -73,8 +88,25 @@ tr:hover { background: #fafbfc; }
   header { border-bottom: none !important; margin-bottom: 12px !important; padding-bottom: 8px !important; }
   table { font-size: 10px; }
   td, th { border-bottom: 1px solid #000 !important; padding: 4px 5px !important; background: #fff !important; }
+  .move-cell .boxed { border: 2px solid #000 !important; }
   tr { page-break-inside: avoid; }
 }
+
+/* Selection column, sort indicators, sub-repertoire UI */
+th.sel, td.sel { width: 36px; text-align: center; padding: 4px 2px; }
+td.sel input { width: 17px; height: 17px; cursor: pointer; }
+tr.line-row.selected { background: #e7f0ff; outline: 2px solid #2563eb; outline-offset: -2px; }
+th.sortable { cursor: pointer; user-select: none; background: #f0f7ff; }
+th.sortable:hover { background: #dbeafe; }
+th.sortable .sort-icon { margin-left: 4px; font-size: 10px; color: #9ca3af; }
+th.sortable.sorted { background: #dbeafe; }
+th.sortable.sorted-asc .sort-icon::after { content: ' ▲'; color: #2563eb; }
+th.sortable.sorted-desc .sort-icon::after { content: ' ▼'; color: #2563eb; }
+.sel-controls { margin: 10px 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: #374151; }
+.sel-controls .sel-btn { background: #fff; border: 1px solid #d1d5db; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; }
+.sel-controls .sel-btn:hover { border-color: #2563eb; background: #eff6ff; }
+.sub-rep-info { margin: 8px; padding: 10px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 13px; color: #1e40af; }
+.sub-rep-info b { color: #1e3a8a; }
 </style>
 </head>
 <body>
@@ -105,9 +137,15 @@ tr:hover { background: #fafbfc; }
 
         <div class="form-group">
           <label>Opening Filter</label>
-          <input type="text" id="filterOpening" placeholder="e.g. b3..Bb2" autocomplete="off">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="filterOpening" placeholder="e.g. b3..Bb2" autocomplete="off" style="flex:1;">
+            <!-- <button type="button" id="filterLegendBtn" class="toggle-btn" style="padding:8px 10px;">Notation &hellip;</button> -->
+          </div>
           <div class="help">
             <b>Plies separated by periods.</b> Use <b>..</b> (two dots) for &ldquo;any move.&rdquo;<br>
+            A leading <b>.</b> means &ldquo;any first move&rdquo;:<br>
+            &bull; <code>.Nf6</code> &rarr; any white move, then Nf6 by black<br>
+            &bull; <code>..Nf3</code> &rarr; any two moves, then Nf3 by white<br>
             Examples:<br>
             &bull; <code>b3..Bb2</code> &rarr; 1.b3, any reply, 2.Bb2 (Nimzo-Larsen Attack)<br>
             &bull; <code>d4.d5</code> &rarr; 1.d4 d5<br>
@@ -127,6 +165,12 @@ tr:hover { background: #fafbfc; }
           <input type="number" id="theory" placeholder="10" min="1">
           <div class="help">How many plies (half-moves) per line. <b>10 plies</b> &asymp; 5 full moves per side.</div>
         </div>
+
+        <div class="form-group">
+          <label>Min Games per Line</label>
+          <input type="number" id="minGames" placeholder="e.g. 10" min="0">
+          <div class="help">Only include lines played at least this many times. Leave empty for no minimum.</div>
+        </div>
       </div>
 
       <div class="btn-group">
@@ -134,6 +178,24 @@ tr:hover { background: #fafbfc; }
         <button type="button" id="printBtn" class="print-btn" style="display:none;">Export to PDF / Print</button>
       </div>
     </form>
+  </div>
+
+  <div class="modal-overlay" id="filterLegendModal" style="display:none;">
+    <div class="modal">
+      <button type="button" id="filterLegendClose" class="modal-close">&times;</button>
+      <h3>Opening Filter Notation</h3>
+      <p>The filter lists plies (half-moves) separated by periods (<code>.</code>). Each position is matched against the corresponding half-move in the game.</p>
+      <ul>
+        <li><code>d4.d5</code> &rarr; 1.d4 d5 (both plies specified)</li>
+        <li><code>b3..Bb2</code> &rarr; 1.b3, <b>any</b> black reply, 2.Bb2 (<code>..</code> = skip / any move)</li>
+        <li><code>.Nf6</code> &rarr; <b>any</b> white first move, then Nf6 by black (leading <code>.</code> = any first move)</li>
+        <li><code>..Nf3</code> &rarr; any white move, any black reply, then Nf3 by white</li>
+        <li><code>.e4..</code> &rarr; any white move, then e4 by black, then anything</li>
+      </ul>
+      <p><b>Side matters:</b> odd plies (1st, 3rd, 5th&hellip;) are White's moves; even plies are Black's moves. Pick White or Black to search from that player's perspective.</p>
+      <p class="help">Leave the filter empty to include all games for the selected side.</p>
+      <button type="button" id="filterLegendClose2" class="gen-btn" style="margin-top:10px;">Close</button>
+    </div>
   </div>
 
   <div id="error" class="error"></div>
@@ -152,6 +214,7 @@ tr:hover { background: #fafbfc; }
     <div class="result-header">
       <h2>Opening Theory Table</h2>
       <p>Results from <span id="resPlayer"></span>&rsquo;s perspective (playing <span id="resSide"></span>).</p>
+      <p>Boxed moves represent plies where <span id="resSide"></span> made the first deviation from the most common line.</p>
       <div class="result-meta">
         <div class="meta-item"><strong>Player</strong><span id="resUsername"></span></div>
         <div class="meta-item"><strong>Side</strong><span id="resSide2"></span></div>
@@ -160,6 +223,16 @@ tr:hover { background: #fafbfc; }
         <div class="meta-item"><strong>Games scanned</strong><span id="resScanned"></span></div>
         <div class="meta-item"><strong>Games matched</strong><span id="resMatched"></span></div>
         <div class="meta-item"><strong>Unique lines</strong><span id="resLines"></span></div>
+      </div>
+      <div class="sub-rep-info no-print" id="subRepInfo" style="display:none;">
+        <b>Sub-Repertoire:</b> showing <span id="subRepCount"></span> of <span id="subRepTotal"></span> lines (ordered by original #). Ellipses (<b>…</b>) are recomputed for the selected lines.
+      </div>
+      <div class="sel-controls no-print" id="selControls" style="display:none;">
+        <span id="selCount" style="font-weight:600;">0 selected</span>
+        <button type="button" class="sel-btn" id="selAllBtn">Select all</button>
+        <button type="button" class="sel-btn" id="selNoneBtn">Select none</button>
+        <button type="button" class="sel-btn" id="buildSubBtn" style="background:#2563eb;color:#fff;border-color:#2563eb;">Build Sub-Repertoire</button>
+        <button type="button" class="sel-btn" id="showFullBtn" style="display:none;">Back to full table</button>
       </div>
     </div>
     <div class="table-wrap">
@@ -202,6 +275,36 @@ function matchesOpening(sanMoves, filterSegments) {
     if (sanMoves[i] !== seg) return false;
   }
   return true;
+}
+
+// Characters allowed in a SAN move segment: piece letters, files, ranks,
+// capture/check/checkmate/promotion/castling markers, and light annotations.
+const FILTER_SAN_RE = /^[a-h1-8NBRQKx+#O=!?-]*$/;
+
+/**
+ * Validate an opening filter string without hitting the network.
+ * Returns { valid: true, segments } or { valid: false, error }.
+ * Empty string / undefined is valid (no filter).
+ */
+function validateFilterOpening(filter) {
+  if (!filter) return { valid: true, segments: [] };
+  const rawSegments = filter.split('.');
+  const segments = [];
+  for (const seg of rawSegments) {
+    if (seg === '') {
+      segments.push(null); // wildcard ("any move")
+      continue;
+    }
+    if (!FILTER_SAN_RE.test(seg)) {
+      return {
+        valid: false,
+        segments: null,
+        error: 'Invalid opening filter segment: "' + seg + '". Use SAN moves separated by "."; use "" (from "..") for "any move."',
+      };
+    }
+    segments.push(seg);
+  }
+  return { valid: true, segments };
 }
 
 function extractSanMoves(pgn) {
@@ -354,56 +457,262 @@ async function buildRepertoireFromConfig(config, onProgress) {
   return { username, side, filterOpening, theory: maxPly, scanned: scannedGames.length, matched: matched.length, lines };
 }
 
-function generateTableHtml(result) {
-  const { username, side, filterOpening, theory, scanned, matched, lines } = result;
-  const total = matched || 1;
+function generateTableHtml(result, opts = {}) {
+  const { lines = result.lines, renumber = false, selectedSet = null } = opts;
+  const { theory } = result;
   const fullMoves = Math.ceil(theory / 2);
   const headerMoves = [];
   for (let m = 1; m <= fullMoves; m++) headerMoves.push('<th class="move-col">' + m + '</th>');
   const rowsHtml = lines.length === 0
-    ? '<tr><td colspan="' + (3 + fullMoves + 2) + '" class="empty">No matching lines found.</td></tr>'
+    ? '<tr><td colspan="' + (fullMoves + 8) + '" class="empty">No lines to display.</td></tr>'
     : lines.map((line, i) => {
-      const plyCells = [];
-      const prevPlies = i > 0 ? lines[i - 1].plies : null;
-      let diverged = false;
-      for (let m = 0; m < fullMoves; m++) {
-        const white = line.plies[m * 2];
-        const black = line.plies[m * 2 + 1];
-        const prevWhite = prevPlies ? prevPlies[m * 2] : null;
-        const prevBlack = prevPlies ? prevPlies[m * 2 + 1] : null;
-        const matchesPrev = !diverged &&
-          prevWhite !== null && prevWhite === white &&
-          (black === undefined || prevBlack !== null && prevBlack === black);
-        if (matchesPrev) {
-          plyCells.push('<td class="move-cell"><div class="dup">&#8230;</div><div class="dup">&#8230;</div></td>');
-        } else {
-          diverged = true;
-          const wHtml = white ? '<div class="white">' + escapeHtml(white) + '</div>' : '<div class="dup">&#8230;</div>';
-          const bHtml = black ? '<div class="black">' + escapeHtml(black) + '</div>' : '<div class="dup">&#8230;</div>';
-          plyCells.push('<td class="move-cell">' + wHtml + bHtml + '</td>');
+        const origIdx = displayOrder[i];
+        const isSelected = selectedSet && selectedSet.has(origIdx);
+        const rank = renumber ? (i + 1) : (origIdx + 1);
+        const plyCells = [];
+        const prevPlies = i > 0 ? lines[i - 1].plies : null;
+        // Find the first ply where this line differs from the line above it.
+        let firstDiffPly = -1;
+        if (i > 0 && prevPlies) {
+          for (let p = 0; p < line.plies.length && p < prevPlies.length; p++) {
+            if (line.plies[p] !== prevPlies[p]) {
+              firstDiffPly = p;
+              break;
+            }
+          }
         }
-      }
-      const fen = line.fen || '\u2014';
-      const fenEsc = escapeHtml(fen);
-      const lichess = (line.fen && line.fen !== '\u2014')
-        ? 'https://lichess.org/analysis/' + fen : '#';
-      return '<tr>' +
-        '<td class="rank">' + (i + 1) + '</td>' +
-        plyCells.join('') +
-        '<td class="count">' + line.count + '</td>' +
-        '<td class="res res-w">' + line.wins + '</td>' +
-        '<td class="res res-l">' + line.losses + '</td>' +
-        '<td class="res res-d">' + line.draws + '</td>' +
-        '<td class="fen"><code>' + fenEsc + '</code></td>' +
-        '<td class="analyze"><a href="' + escapeHtml(lichess) + '" target="_blank" rel="noopener">Lichess</a></td>' +
-        '</tr>';
-    }).join('');
-  return '<thead><tr><th class="rank">#</th>' +
+        let diverged = false;
+        for (let m = 0; m < fullMoves; m++) {
+          const white = line.plies[m * 2];
+          const black = line.plies[m * 2 + 1];
+          const prevWhite = prevPlies ? prevPlies[m * 2] : null;
+          const prevBlack = prevPlies ? prevPlies[m * 2 + 1] : null;
+          const matchesPrev = !diverged &&
+            prevWhite !== null && prevWhite === white &&
+            (black === undefined || prevBlack !== null && prevBlack === black);
+          // Box the move if it is the first difference vs the line above and it is the selected side's move.
+          const whitePlyIdx = m * 2;
+          const blackPlyIdx = m * 2 + 1;
+          const boxWhite = firstDiffPly === whitePlyIdx && result.side === 'white';
+          const boxBlack = firstDiffPly === blackPlyIdx && result.side === 'black';
+          if (matchesPrev) {
+            plyCells.push('<td class="move-cell"><div class="dup">&#8230;</div><div class="dup">&#8230;</div></td>');
+          } else {
+            diverged = true;
+            const wClass = boxWhite ? 'white boxed' : 'white';
+            const wHtml = white ? '<div class="' + wClass + '">' + escapeHtml(white) + '</div>' : '<div class="dup">&#8230;</div>';
+            const bClass = boxBlack ? 'black boxed' : 'black';
+            const bHtml = black ? '<div class="' + bClass + '">' + escapeHtml(black) + '</div>' : '<div class="dup">&#8230;</div>';
+            plyCells.push('<td class="move-cell">' + wHtml + bHtml + '</td>');
+          }
+        }
+        const fen = line.fen || '\u2014';
+        const fenEsc = escapeHtml(fen);
+        const lichess = (line.fen && line.fen !== '\u2014')
+          ? 'https://lichess.org/analysis/' + fen : '#';
+        const selBox = '<input type="checkbox" class="line-sel" data-idx="' + origIdx + '"' + (isSelected ? ' checked' : '') + '>';
+        const rowCls = isSelected ? ' line-row selected' : ' line-row';
+        return '<tr class="' + rowCls + '" data-idx="' + origIdx + '">' +
+          '<td class="sel no-print">' + selBox + '</td>' +
+          '<td class="rank">' + rank + '</td>' +
+          plyCells.join('') +
+          '<td class="count">' + line.count + '</td>' +
+          '<td class="res res-w">' + line.wins + '</td>' +
+          '<td class="res res-l">' + line.losses + '</td>' +
+          '<td class="res res-d">' + line.draws + '</td>' +
+          '<td class="fen"><code>' + fenEsc + '</code></td>' +
+          '<td class="analyze"><a href="' + escapeHtml(lichess) + '" target="_blank" rel="noopener">Lichess</a></td>' +
+          '</tr>';
+      }).join('');
+  return '<thead><tr>' +
+    '<th class="sel no-print"><input type="checkbox" id="selectAll" title="Select all"></th>' +
+    '<th class="rank sortable" data-sort="#">#<span class="sort-icon"></span></th>' +
     headerMoves.join('') +
-    '<th class="count">Games</th>' +
+    '<th class="count sortable" data-sort="games">Games<span class="sort-icon"></span></th>' +
     '<th class="res">W</th><th class="res">L</th><th class="res">D</th>' +
     '<th class="fen">Position (FEN)</th><th class="analyze">Lichess</th>' +
     '</tr></thead><tbody>' + rowsHtml + '</tbody>';
+}
+
+/* ---------- Sub-repertoire / sort / selection state ---------- */
+let fullResult = null;
+let currentResult = null;
+let displayOrder = [];      // indices into currentResult.lines, in display order
+let selectedIndices = new Set(); // positions in currentResult.lines currently selected
+let sortMode = '#';         // '#' | 'games'
+let sortDir = 1;            // 1 = games descending, -1 = ascending
+let isSubRepertoire = false;
+let lastSelDataIdx = null;   // data-idx of last clicked checkbox, for shift-click range selection
+
+function computeDisplayOrder() {
+  const lines = currentResult.lines;
+  if (!lines || lines.length === 0) return [];
+  if (sortMode === '#') return lines.map((_, i) => i);
+  return lines.map((_, i) => i).sort((a, b) => (lines[b].count - lines[a].count) * sortDir);
+}
+
+function renderTable() {
+  if (!currentResult) return;
+  const ordered = displayOrder.map(i => currentResult.lines[i]);
+  document.getElementById('resultTable').innerHTML = generateTableHtml(currentResult, {
+    lines: ordered,
+    renumber: isSubRepertoire,
+    selectedSet: selectedIndices
+  });
+  updateSelectionUI();
+  updateSortUI();
+}
+
+function updateSelectionUI() {
+  const el = document.getElementById('selCount');
+  const boxes = document.querySelectorAll('.line-sel');
+  const total = boxes.length;
+  if (el) el.textContent = selectedIndices.size + ' selected of ' + total;
+  const sa = document.getElementById('selectAll');
+  if (sa) {
+    sa.checked = total > 0 && selectedIndices.size === total;
+    sa.indeterminate = selectedIndices.size > 0 && selectedIndices.size < total;
+  }
+}
+
+function updateSortUI() {
+  document.querySelectorAll('#resultTable th.sortable').forEach(th => {
+    th.classList.remove('sorted', 'sorted-asc', 'sorted-desc');
+    const icon = th.querySelector('.sort-icon');
+    if (icon) icon.textContent = '';
+  });
+  if (sortMode === '#') return;
+  const active = document.querySelector('#resultTable th[data-sort="games"]');
+  if (!active) return;
+  active.classList.add('sorted');
+  active.classList.add(sortDir === 1 ? 'sorted-desc' : 'sorted-asc');
+  const icon = active.querySelector('.sort-icon');
+  if (icon) icon.textContent = sortDir === 1 ? ' ▼' : ' ▲';
+}
+
+function updateSubUI() {
+  const info = document.getElementById('subRepInfo');
+  const back = document.getElementById('showFullBtn');
+  const build = document.getElementById('buildSubBtn');
+  const sc = document.getElementById('subRepCount');
+  const st = document.getElementById('subRepTotal');
+  if (isSubRepertoire) {
+    info.style.display = 'block';
+    if (sc) sc.textContent = currentResult.lines.length;
+    if (st) st.textContent = fullResult.lines.length;
+    back.style.display = 'inline-block';
+    build.style.display = 'inline-block';
+    build.textContent = 'Update Sub-Repertoire';
+  } else {
+    info.style.display = 'none';
+    back.style.display = 'none';
+    build.style.display = 'inline-block';
+    build.textContent = 'Build Sub-Repertoire';
+  }
+}
+
+/* ---------- Table events: column sort + row selection ---------- */
+document.getElementById('resultTable').addEventListener('click', (e) => {
+  const th = e.target.closest('th.sortable');
+  if (th) {
+    const mode = th.getAttribute('data-sort');
+    if (mode === '#') {
+      sortMode = '#';
+      displayOrder = computeDisplayOrder();
+      if (!isSubRepertoire) selectedIndices.clear();
+      renderTable();
+      return;
+    }
+    if (mode === 'games') {
+      if (sortMode !== 'games') sortDir = 1;
+      else sortDir = -sortDir;
+      sortMode = 'games';
+      displayOrder = computeDisplayOrder();
+      if (!isSubRepertoire) selectedIndices.clear();
+      renderTable();
+      return;
+    }
+  }
+  if (e.target.matches('#selectAll')) {
+    const checked = e.target.checked;
+    document.querySelectorAll('.line-sel').forEach(b => {
+      b.checked = checked;
+      const row = b.closest('.line-row');
+      if (row) row.classList.toggle('selected', checked);
+    });
+    selectedIndices = checked
+      ? new Set(Array.from(document.querySelectorAll('.line-row')).map(r => Number(r.dataset.idx)))
+      : new Set();
+    updateSelectionUI();
+    return;
+  }
+});
+
+document.getElementById('resultTable').addEventListener('change', (e) => {
+  if (!e.target.matches('.line-sel')) return;
+  const boxes = Array.from(document.querySelectorAll('.line-sel'));
+  const curIdx = boxes.indexOf(e.target);
+  const idx = Number(e.target.dataset.idx);
+  const want = e.target.checked;
+
+  if (e.shiftKey && lastSelDataIdx != null) {
+    const lastBox = boxes.find(b => Number(b.dataset.idx) === lastSelDataIdx);
+    if (lastBox) {
+      const lastIdx = boxes.indexOf(lastBox);
+      const a = Math.min(curIdx, lastIdx), b = Math.max(curIdx, lastIdx);
+      boxes.slice(a, b + 1).forEach(box => {
+        box.checked = want;
+        const row = box.closest('.line-row');
+        if (row) row.classList.toggle('selected', want);
+        const oidx = Number(box.dataset.idx);
+        if (want) selectedIndices.add(oidx);
+        else selectedIndices.delete(oidx);
+      });
+    } else {
+      if (want) selectedIndices.add(idx);
+      else selectedIndices.delete(idx);
+      const row = e.target.closest('.line-row');
+      if (row) row.classList.toggle('selected', want);
+    }
+  } else {
+    if (want) selectedIndices.add(idx);
+    else selectedIndices.delete(idx);
+    const row = e.target.closest('.line-row');
+    if (row) row.classList.toggle('selected', want);
+  }
+  lastSelDataIdx = idx;
+  updateSelectionUI();
+});
+
+function buildSubRepertoire() {
+  if (selectedIndices.size === 0) {
+    alert('Please select at least one line before building a Sub-Repertoire.');
+    return;
+  }
+  // Keep sporadic selections ordered by their original position (#).
+  // Indices refer to positions in currentResult.lines (full table or an existing sub-repertoire).
+  const ordered = [...selectedIndices].sort((a, b) => a - b);
+  const subLines = ordered.map(idx => currentResult.lines[idx]);
+  const subResult = Object.assign({}, currentResult, { lines: subLines });
+  currentResult = subResult;
+  isSubRepertoire = true;
+  displayOrder = subLines.map((_, i) => i);
+  selectedIndices = new Set(subLines.map((_, i) => i));
+  renderTable();
+  updateSubUI();
+  const selControls = document.getElementById('selControls');
+  if (selControls) selControls.style.display = 'flex';
+}
+
+function showFullRepertoire() {
+  isSubRepertoire = false;
+  currentResult = fullResult;
+  displayOrder = computeDisplayOrder();
+  selectedIndices.clear();
+  renderTable();
+  updateSubUI();
+  const selControls = document.getElementById('selControls');
+  if (selControls) selControls.style.display = 'flex';
 }
 
 document.getElementById('configForm').addEventListener('submit', async (e) => {
@@ -425,13 +734,25 @@ document.getElementById('configForm').addEventListener('submit', async (e) => {
 
   const depthVal = document.getElementById('depth').value.trim();
   const theoryVal = document.getElementById('theory').value.trim();
+  const minGamesVal = document.getElementById('minGames').value.trim();
   const config = {
     username: document.getElementById('username').value.trim(),
     side: document.getElementById('side').value,
     filterOpening: document.getElementById('filterOpening').value.trim(),
     depth: depthVal ? parseInt(depthVal, 10) : 1000,
-    theory: theoryVal ? parseInt(theoryVal, 10) : 10
+    theory: theoryVal ? parseInt(theoryVal, 10) : 10,
+    minGames: minGamesVal ? parseInt(minGamesVal, 10) : 0
   };
+
+  const filterValidation = validateFilterOpening(config.filterOpening);
+  if (!filterValidation.valid) {
+    const errorEl = document.getElementById('error');
+    errorEl.textContent = 'Error: ' + escapeHtml(filterValidation.error);
+    errorEl.style.display = 'block';
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Generate Repertoire';
+    return;
+  }
 
   generateBtn.disabled = true;
   generateBtn.textContent = 'Fetching games...';
@@ -445,6 +766,11 @@ document.getElementById('configForm').addEventListener('submit', async (e) => {
       progressCount.textContent = fetched + ' / ' + target;
     });
 
+    // Apply optional minimum games-per-line filter.
+    if (config.minGames && config.minGames > 0) {
+      result.lines = result.lines.filter((l) => l.count >= config.minGames);
+    }
+
     document.getElementById('resUsername').textContent = result.username;
     document.getElementById('resPlayer').textContent = result.username;
     document.getElementById('resSide').textContent = result.side;
@@ -455,10 +781,19 @@ document.getElementById('configForm').addEventListener('submit', async (e) => {
     document.getElementById('resMatched').textContent = result.matched;
     document.getElementById('resLines').textContent = result.lines.length;
 
-    document.getElementById('resultTable').innerHTML = generateTableHtml(result);
+    fullResult = result;
+    currentResult = result;
+    displayOrder = computeDisplayOrder();
+    selectedIndices.clear();
+    sortMode = '#';
+    sortDir = 1;
+    isSubRepertoire = false;
+    renderTable();
+    updateSubUI();
 
     resultEl.style.display = 'block';
     printBtn.style.display = 'inline-block';
+    document.getElementById('selControls').style.display = 'flex';
     progressEl.style.display = 'none';
     generateBtn.disabled = false;
     generateBtn.textContent = 'Generate Repertoire';
@@ -480,6 +815,28 @@ toggleBtns.forEach(btn => {
     sideInput.value = btn.getAttribute('data-side');
   });
 });
+
+/* Filter notation legend modal */
+const filterLegendBtn = document.getElementById('filterLegendBtn');
+const filterLegendModal = document.getElementById('filterLegendModal');
+const filterLegendClose = document.getElementById('filterLegendClose');
+const filterLegendClose2 = document.getElementById('filterLegendClose2');
+
+function openFilterLegend() {
+  if (filterLegendModal) filterLegendModal.style.display = 'flex';
+}
+function closeFilterLegend() {
+  if (filterLegendModal) filterLegendModal.style.display = 'none';
+}
+if (filterLegendBtn) filterLegendBtn.addEventListener('click', openFilterLegend);
+if (filterLegendClose) filterLegendClose.addEventListener('click', closeFilterLegend);
+if (filterLegendClose2) filterLegendClose2.addEventListener('click', closeFilterLegend);
+// Close when clicking the overlay backdrop
+if (filterLegendModal) {
+  filterLegendModal.addEventListener('click', (e) => {
+    if (e.target === filterLegendModal) closeFilterLegend();
+  });
+}
 
 document.getElementById('printBtn').addEventListener('click', () => {
   // Hide everything except the result card
@@ -503,6 +860,22 @@ document.getElementById('printBtn').addEventListener('click', () => {
     errorDiv.style.display = '';
   }, 1000);
 });
+
+/* Selection control buttons */
+document.getElementById('selAllBtn').addEventListener('click', () => {
+  document.querySelectorAll('.line-sel').forEach(b => { b.checked = true; });
+  document.querySelectorAll('.line-row').forEach(r => r.classList.add('selected'));
+  selectedIndices = new Set(Array.from(document.querySelectorAll('.line-row')).map(r => Number(r.dataset.idx)));
+  updateSelectionUI();
+});
+document.getElementById('selNoneBtn').addEventListener('click', () => {
+  document.querySelectorAll('.line-sel').forEach(b => { b.checked = false; });
+  document.querySelectorAll('.line-row').forEach(r => r.classList.remove('selected'));
+  selectedIndices.clear();
+  updateSelectionUI();
+});
+document.getElementById('buildSubBtn').addEventListener('click', buildSubRepertoire);
+document.getElementById('showFullBtn').addEventListener('click', showFullRepertoire);
 </script>
 </body>
 </html>

@@ -2,6 +2,7 @@
   "username": "Hikaru",
   "side": "white",
   "filterOpening": "b3..Bb2",
-  "depth": 10000,
-  "theory": 10
+  "depth": 20000,
+  "theory": 7,
+  "minGames": 10
 }
