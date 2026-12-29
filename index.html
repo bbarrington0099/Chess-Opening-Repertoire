@@ -90,6 +90,7 @@ tr:hover { background: #fafbfc; }
   td, th { border-bottom: 1px solid #000 !important; padding: 4px 5px !important; background: #fff !important; }
   .move-cell .boxed { border: 2px solid #000 !important; }
   tr { page-break-inside: avoid; }
+  tr.line-row.selected { background: #fff !important; outline: none !important; }
 }
 
 /* Selection column, sort indicators, sub-repertoire UI */
@@ -214,10 +215,10 @@ th.sortable.sorted-desc .sort-icon::after { content: ' ▼'; color: #2563eb; }
     <div class="result-header">
       <h2>Opening Theory Table</h2>
       <p>Results from <span id="resPlayer"></span>&rsquo;s perspective (playing <span id="resSide"></span>).</p>
-      <p>Boxed moves represent plies where <span id="resSide"></span> made the first deviation from the most common line.</p>
+      <p>Boxed moves represent plies where <span id="resSide2"></span> made the first deviation from the most common line.</p>
       <div class="result-meta">
         <div class="meta-item"><strong>Player</strong><span id="resUsername"></span></div>
-        <div class="meta-item"><strong>Side</strong><span id="resSide2"></span></div>
+        <div class="meta-item"><strong>Side</strong><span id="resSide3"></span></div>
         <div class="meta-item"><strong>Opening filter</strong><span id="resFilter"></span></div>
         <div class="meta-item"><strong>Theory depth</strong><span id="resTheory"></span></div>
         <div class="meta-item"><strong>Games scanned</strong><span id="resScanned"></span></div>
@@ -775,6 +776,7 @@ document.getElementById('configForm').addEventListener('submit', async (e) => {
     document.getElementById('resPlayer').textContent = result.username;
     document.getElementById('resSide').textContent = result.side;
     document.getElementById('resSide2').textContent = result.side;
+    document.getElementById('resSide3').textContent = result.side;
     document.getElementById('resFilter').textContent = result.filterOpening || '(none)';
     document.getElementById('resTheory').textContent = result.theory + ' plies';
     document.getElementById('resScanned').textContent = result.scanned;
