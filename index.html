@@ -117,7 +117,7 @@ th.sortable.sorted-desc .sort-icon::after { content: ' ▼'; color: #2563eb; }
 <div class="container">
   <header>
     <h1>Chess Opening Repertoire Builder</h1>
-    <p>Build an opening repertoire from any Chess.com player&rsquo;s public games &mdash; no Node.js required.</p>
+    <p>Build an opening repertoire from any Chess.com player&rsquo;s public games.</p>
   </header>
 
   <div class="form-card">
@@ -339,12 +339,27 @@ function normalizeResult(raw) {
 
 function buildTree(matchedGames, side, maxPly) {
   const root = { san: null, ply: 0, count: 0, wins: 0, losses: 0, draws: 0, fen: null, children: [] };
+  let skippedGames = 0;
   for (const { game, sanMoves } of matchedGames) {
     const chess = new Chess();
     const positions = [chess.fen()];
+    let gameValid = true;
     for (const san of sanMoves) {
-      if (!chess.move(san)) break;
+      try {
+        if (!chess.move(san)) break;
+      } catch (e) {
+        console.warn(
+          'Skipping game due to invalid SAN \'' + san + '\' at FEN ' + chess.fen() +
+          '. Move history so far: ' + sanMoves.slice(0, sanMoves.indexOf(san)).join(', ')
+        );
+        gameValid = false;
+        break;
+      }
       positions.push(chess.fen());
+    }
+    if (!gameValid) {
+      skippedGames++;
+      continue;
     }
     let node = root;
     for (let ply = 1; ply <= maxPly && ply <= sanMoves.length; ply++) {
@@ -371,6 +386,9 @@ function buildTree(matchedGames, side, maxPly) {
     if (rootNr === 'win') root.wins++;
     else if (rootNr === 'loss') root.losses++;
     else root.draws++;
+  }
+  if (skippedGames > 0) {
+    console.warn('Skipped ' + skippedGames + ' game(s) with invalid SAN notation.');
   }
   function sortTree(node) {
     node.children.sort((a, b) => b.count - a.count);
